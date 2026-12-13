@@ -2541,6 +2541,7 @@ export interface EditorOptions {
 export type EditorEventName =
   | "editor:ready"
   | "design:loaded"
+  | "design:imported"
   | "design:updated"
   | "design:saved"
   | "content:modified"
@@ -3054,6 +3055,84 @@ export interface MCPToolFiredEvent {
   args: Record<string, unknown>;
 }
 
+
+// ============================================================================
+// TEMPLATE IMPORTER TYPES (Unlayer / Beefree -> Dragble)
+// ============================================================================
+
+export type TemplateSourceFormat = "auto" | "dragble" | "unlayer" | "beefree";
+
+export type DetectedTemplateFormat =
+  | "dragble"
+  | "unlayer"
+  | "beefree"
+  | "unknown";
+
+export type ImportImageMode = "keep" | "upload";
+
+export type ImportFallbackMode = "html" | "skip";
+
+export interface ImportDesignOptions {
+  /** Source format hint. Defaults to "auto". */
+  format?: TemplateSourceFormat;
+  /** Image handling strategy: "keep" (default) retains URLs; "upload" re-hosts to project storage. */
+  images?: ImportImageMode;
+  /** Strategy for unsupported blocks: "html" (default) or "skip". */
+  fallbackMode?: ImportFallbackMode;
+  /** Whether to preserve undo/redo history when loading into the editor. Default: true. */
+  preserveHistory?: boolean;
+  /** Whether to run Dragble audit validation rules right after import. Default: false. */
+  runAudit?: boolean;
+}
+
+export interface ImportWarning {
+  code: string;
+  severity: "info" | "warning" | "error";
+  message: string;
+  sourcePath?: string;
+  targetElementId?: string;
+  blockType?: string;
+}
+
+export interface ImportStats {
+  rowsImported: number;
+  columnsImported: number;
+  blocksImported: number;
+  blocksDegraded: number;
+  blocksSkipped: number;
+  assetsFound: number;
+  assetsUploaded: number;
+  assetsFailed: number;
+  displayConditionsPreserved: number;
+  mobileOverridesPreserved: number;
+}
+
+export interface ImportReport {
+  sourceFormat: DetectedTemplateFormat;
+  sourceSchemaVersion?: number | string;
+  fidelityScore: number;
+  stats: ImportStats;
+  warnings: ImportWarning[];
+}
+
+export interface ImportValidationSummary {
+  validRowsCount: number;
+  invalidRowsCount: number;
+  validColumnsCount: number;
+  invalidColumnsCount: number;
+  validContentsCount: number;
+  invalidContentsCount: number;
+  errors?: Array<{ path: string; message: string }>;
+}
+
+export interface ImportDesignResult {
+  success: boolean;
+  design: DesignJson | null;
+  report: ImportReport;
+  validation?: ImportValidationSummary;
+  audit?: AuditResult;
+}
+
 // ============================================================================
 // SDK INSTANCE INTERFACE
 // ============================================================================
@@ -3069,6 +3148,10 @@ export interface DragbleSDK {
     design: DesignJson,
     options?: { preserveHistory?: boolean },
   ): Promise<void>;
+  importDesign(
+    design: unknown,
+    options?: ImportDesignOptions,
+  ): Promise<ImportDesignResult>;
   loadBlank(options?: BlankDesignOptions): void;
   saveDesign(callback: (design: DesignJson) => void): void;
   getDesign(): Promise<{ html: string; json: DesignJson }>;
